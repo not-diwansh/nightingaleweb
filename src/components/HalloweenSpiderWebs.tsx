@@ -145,10 +145,17 @@ export const HalloweenSpiderWebs: React.FC = () => {
     return () => window.removeEventListener('resize', updateSize);
   }, []);
 
-  // Cursor proximity plucking on the white content sheet (only runs on mousemove, never on scroll)
+  // Cursor proximity plucking on the white content sheet (rAF-throttled, mousemove only)
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!containerRef.current) return;
+    let throttleRaf = 0;
+    let lastEvent: MouseEvent | null = null;
+
+    const processMouseMove = () => {
+      throttleRaf = 0;
+      const e = lastEvent;
+      lastEvent = null;
+      if (!e || !containerRef.current) return;
+
       const rect = containerRef.current.getBoundingClientRect();
       const x = e.clientX - rect.left;
       const y = e.clientY - rect.top;
@@ -178,8 +185,17 @@ export const HalloweenSpiderWebs: React.FC = () => {
       }
     };
 
+    const handleMouseMove = (e: MouseEvent) => {
+      lastEvent = e;
+      if (throttleRaf) return;
+      throttleRaf = requestAnimationFrame(processMouseMove);
+    };
+
     window.addEventListener('mousemove', handleMouseMove, { passive: true });
-    return () => window.removeEventListener('mousemove', handleMouseMove);
+    return () => {
+      window.removeEventListener('mousemove', handleMouseMove);
+      if (throttleRaf) cancelAnimationFrame(throttleRaf);
+    };
   }, [startPhysicsLoop]);
 
   const spawnHalloweenBurst = (x: number, y: number) => {
@@ -263,7 +279,7 @@ export const HalloweenSpiderWebs: React.FC = () => {
                   y1={spoke.y1}
                   x2={spoke.x2}
                   y2={spoke.y2}
-                  stroke={isVibrating ? '#C2410C' : '#52525B'}
+                  stroke={isVibrating ? '#18181B' : '#52525B'}
                   strokeOpacity={isVibrating ? 0.55 : 0.28}
                   strokeWidth={isVibrating ? 1.35 : 1}
                   strokeLinecap="round"
@@ -276,7 +292,7 @@ export const HalloweenSpiderWebs: React.FC = () => {
                   key={`ring-${rIdx}`}
                   d={d}
                   fill="none"
-                  stroke={isVibrating ? '#EA580C' : '#3F3F46'}
+                  stroke={isVibrating ? '#18181B' : '#3F3F46'}
                   strokeOpacity={isVibrating ? 0.5 : 0.24}
                   strokeWidth={isVibrating ? 1.25 : 0.95}
                 />
@@ -289,7 +305,7 @@ export const HalloweenSpiderWebs: React.FC = () => {
                   y1={spider.baseY - 26}
                   x2={spider.baseX + spider.offsetX}
                   y2={spider.baseY + spider.offsetY}
-                  stroke="#EA580C"
+                  stroke="#18181B"
                   strokeOpacity={0.55}
                   strokeWidth={1.25}
                   strokeDasharray="3 2"
@@ -324,7 +340,7 @@ export const HalloweenSpiderWebs: React.FC = () => {
               style={{
                 transform: `translate3d(${(x - 24).toFixed(1)}px, ${(y - 24).toFixed(1)}px, 0) scale(${spider.scale.toFixed(3)})`,
               }}
-              className="pointer-events-auto absolute top-0 left-0 w-12 h-12 flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-600"
+              className="pointer-events-auto absolute top-0 left-0 w-12 h-12 flex items-center justify-center rounded-full cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-900"
             >
               <svg
                 width="40"
@@ -361,19 +377,19 @@ export const HalloweenSpiderWebs: React.FC = () => {
                   <path d="M 23 24 L 30 30 L 32 36" />
                 </g>
 
-                {/* Spider Abdomen (charcoal black with Halloween pumpkin-orange marking) */}
+                {/* Spider Abdomen (charcoal black with monochrome gray marking) */}
                 <ellipse cx="20" cy="24" rx="6.2" ry="7.2" fill="#18181B" />
                 <path
                   d="M 18 21.5 L 22 21.5 L 20.6 24 L 22 26.5 L 18 26.5 L 19.4 24 Z"
-                  fill="#EA580C"
+                  fill="#52525B"
                 />
 
                 {/* Spider Cephalothorax (head) */}
                 <circle cx="20" cy="15.5" r="4" fill="#27272A" />
 
                 {/* Glowing Halloween Amber Eyes */}
-                <circle cx="18.5" cy="14.2" r="1.1" fill="#F97316" />
-                <circle cx="21.5" cy="14.2" r="1.1" fill="#F97316" />
+                <circle cx="18.5" cy="14.2" r="1.1" fill="#E4E4E7" />
+                <circle cx="21.5" cy="14.2" r="1.1" fill="#E4E4E7" />
               </svg>
             </button>
           );
@@ -393,7 +409,7 @@ export const HalloweenSpiderWebs: React.FC = () => {
                 <path d="M8 3C6.5 1 3.5 0.5 0 2C2.2 3.5 3.5 5.5 4 8C5.5 6.5 7 6.5 8 8C9 6.5 10.5 6.5 12 8C12.5 5.5 13.8 3.5 16 2C12.5 0.5 9.5 1 8 3Z" />
               </svg>
             ) : (
-              <span className="block w-2 h-2 rounded-full bg-orange-500" />
+              <span className="block w-2 h-2 rounded-full bg-neutral-500" />
             )}
           </div>
         ))}

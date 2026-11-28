@@ -4,7 +4,7 @@ export type AnnouncementCategory = 'All' | 'Schedule' | 'Holiday' | 'Academic';
 
 export interface FacultyContact {
   name: string;
-  role: 'Senior Incharge' | 'Supervisor';
+  role: string;
   grade: string;
   block: string;
   phone: string;
@@ -64,17 +64,44 @@ export const SCHOOL_INFO = {
 
 export const BLOCK_D_FACULTY: FacultyContact[] = [
   {
-    name: 'Meena Ale',
-    role: 'Senior Incharge',
-    grade: 'Grade 7',
+    name: 'T.L. Chaudhary',
+    role: 'Chairman',
+    grade: 'Founder Principal',
+    block: 'Main Campus',
+    phone: '015435663',
+    email: 'school@nightingale.edu.np',
+    officeHours: 'Sun – Fri · 9:30 AM – 4:00 PM',
+  },
+  {
+    name: 'Ranjana Pradhan',
+    role: 'Principal',
+    grade: 'Academic Administration',
+    block: 'Main Campus',
+    phone: '015435663',
+    email: 'school@nightingale.edu.np',
+    officeHours: 'Sun – Fri · 9:30 AM – 3:45 PM',
+  },
+  {
+    name: 'Jitendra Bahadur Thakuri',
+    role: 'Vice-Principal',
+    grade: 'Acting Principal',
+    block: 'Main Campus',
+    phone: '015435663',
+    email: 'school@nightingale.edu.np',
+    officeHours: 'Sun – Fri · 9:30 AM – 3:45 PM',
+  },
+  {
+    name: 'Deepa Thapa',
+    role: 'Incharge',
+    grade: 'Grades 9 & 10',
     block: 'Block D',
     phone: '01-5451791',
     email: 'school@nightingale.edu.np',
     officeHours: 'Sun – Fri · 9:30 AM – 3:45 PM',
   },
   {
-    name: 'Deepa Thapa',
-    role: 'Senior Incharge',
+    name: 'Meena Ale',
+    role: 'Incharge',
     grade: 'Grade 8',
     block: 'Block D',
     phone: '01-5451791',
@@ -82,9 +109,9 @@ export const BLOCK_D_FACULTY: FacultyContact[] = [
     officeHours: 'Sun – Fri · 9:30 AM – 3:45 PM',
   },
   {
-    name: 'Varsha Agrawal',
-    role: 'Supervisor',
-    grade: 'Grade 9',
+    name: 'Amandeep Kaur',
+    role: 'Incharge',
+    grade: 'Grade 7',
     block: 'Block D',
     phone: '01-5451791',
     email: 'school@nightingale.edu.np',
@@ -115,7 +142,7 @@ export const OFFICIAL_TIMINGS = {
 
 export const GRADE_SCHEDULES: Record<GradeLevel, ClassPeriod[]> = {
   'Grade 7': [
-    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Roll Call', room: 'Block D Courtyard', instructor: 'Meena Ale (Senior Incharge)' },
+    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Roll Call', room: 'Block D Courtyard', instructor: 'Amandeep Kaur (Incharge)' },
     { period: 'Period 1', summerTime: '09:45 – 10:30', winterTime: '10:00 – 10:40', subject: 'Compulsory Mathematics', room: 'Room D-101', instructor: 'Block D Mathematics Dept.' },
     { period: 'Period 2', summerTime: '10:30 – 11:15', winterTime: '10:40 – 11:20', subject: 'English Literature & Grammar', room: 'Room D-101', instructor: 'Block D English Dept.' },
     { period: 'Short Break', summerTime: '11:15 – 11:30', winterTime: '11:20 – 11:35', subject: 'Morning Refreshment Break', room: 'Campus Grounds', instructor: 'Duty Teachers' },
@@ -127,7 +154,7 @@ export const GRADE_SCHEDULES: Record<GradeLevel, ClassPeriod[]> = {
     { period: 'Period 7', summerTime: '03:05 – 03:45', winterTime: '02:40 – 03:15', subject: 'ECA: Sports, Debate, Music & Arts', room: 'Playground / Auditorium', instructor: 'ECA Coordinators' },
   ],
   'Grade 8': [
-    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Roll Call', room: 'Block D Courtyard', instructor: 'Deepa Thapa (Senior Incharge)' },
+    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Roll Call', room: 'Block D Courtyard', instructor: 'Meena Ale (Incharge)' },
     { period: 'Period 1', summerTime: '09:45 – 10:30', winterTime: '10:00 – 10:40', subject: 'Science & Laboratory Practical', room: 'Physics / Chem Lab', instructor: 'Block D Science Dept.' },
     { period: 'Period 2', summerTime: '10:30 – 11:15', winterTime: '10:40 – 11:20', subject: 'Compulsory Mathematics', room: 'Room D-201', instructor: 'Block D Mathematics Dept.' },
     { period: 'Short Break', summerTime: '11:15 – 11:30', winterTime: '11:20 – 11:35', subject: 'Morning Refreshment Break', room: 'Campus Grounds', instructor: 'Duty Teachers' },
@@ -136,10 +163,10 @@ export const GRADE_SCHEDULES: Record<GradeLevel, ClassPeriod[]> = {
     { period: 'Lunch Break', summerTime: '01:00 – 01:35', winterTime: '12:55 – 01:25', subject: 'Midday Lunch & Recreation', room: 'Dining Hall', instructor: 'Duty Teachers' },
     { period: 'Period 5', summerTime: '01:35 – 02:20', winterTime: '01:25 – 02:05', subject: 'Nepali', room: 'Room D-201', instructor: 'Block D Nepali Dept.' },
     { period: 'Period 6', summerTime: '02:20 – 03:05', winterTime: '02:05 – 02:40', subject: 'Social Studies', room: 'Room D-201', instructor: 'Block D Humanities' },
-    { period: 'Period 7', summerTime: '03:05 – 03:45', winterTime: '02:40 – 03:15', subject: 'BLE Preparation & Robotics / ECA', room: 'Room D-201 / Lab', instructor: 'Deepa Thapa & Faculty' },
+    { period: 'Period 7', summerTime: '03:05 – 03:45', winterTime: '02:40 – 03:15', subject: 'BLE Preparation & Robotics / ECA', room: 'Room D-201 / Lab', instructor: 'Meena Ale & Faculty' },
   ],
   'Grade 9': [
-    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Briefing', room: 'Block D Courtyard', instructor: 'Varsha Agrawal (Supervisor)' },
+    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & Briefing', room: 'Block D Courtyard', instructor: 'Deepa Thapa (Incharge)' },
     { period: 'Period 1', summerTime: '09:45 – 10:30', winterTime: '10:00 – 10:40', subject: 'Compulsory Mathematics', room: 'Room D-301', instructor: 'Secondary Math Faculty' },
     { period: 'Period 2', summerTime: '10:30 – 11:15', winterTime: '10:40 – 11:20', subject: 'Physics, Chemistry & Biology', room: 'Well-Equipped Science Labs', instructor: 'Secondary Science Faculty' },
     { period: 'Short Break', summerTime: '11:15 – 11:30', winterTime: '11:20 – 11:35', subject: 'Morning Refreshment Break', room: 'Campus Grounds', instructor: 'Duty Teachers' },
@@ -148,10 +175,10 @@ export const GRADE_SCHEDULES: Record<GradeLevel, ClassPeriod[]> = {
     { period: 'Lunch Break', summerTime: '01:00 – 01:35', winterTime: '12:55 – 01:25', subject: 'Midday Lunch & Library Access', room: 'Dining Hall / Library', instructor: 'Duty Teachers' },
     { period: 'Period 5', summerTime: '01:35 – 02:20', winterTime: '01:25 – 02:05', subject: 'Nepali', room: 'Room D-301', instructor: 'Secondary Nepali Faculty' },
     { period: 'Period 6', summerTime: '02:20 – 03:05', winterTime: '02:05 – 02:40', subject: 'Social Studies', room: 'Room D-301', instructor: 'Secondary Humanities' },
-    { period: 'Period 7', summerTime: '03:05 – 03:45', winterTime: '02:40 – 03:15', subject: 'Computer Science / Health & Population', room: 'Computer Lab / D-301', instructor: 'Varsha Agrawal & IT Dept.' },
+    { period: 'Period 7', summerTime: '03:05 – 03:45', winterTime: '02:40 – 03:15', subject: 'Computer Science / Health & Population', room: 'Computer Lab / D-301', instructor: 'Deepa Thapa & IT Dept.' },
   ],
   'Grade 10': [
-    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & SEE Briefing', room: 'Block D Courtyard', instructor: 'Block D Senior Faculty' },
+    { period: 'Assembly', summerTime: '09:30 – 09:45', winterTime: '09:45 – 10:00', subject: 'Morning Assembly & SEE Briefing', room: 'Block D Courtyard', instructor: 'Deepa Thapa (Incharge)' },
     { period: 'Period 1', summerTime: '09:45 – 10:30', winterTime: '10:00 – 10:40', subject: 'Compulsory Mathematics (SEE Focus)', room: 'Room D-401', instructor: 'Senior Math Faculty' },
     { period: 'Period 2', summerTime: '10:30 – 11:15', winterTime: '10:40 – 11:20', subject: 'Science & Technology', room: 'Science Lab / D-401', instructor: 'Senior Science Faculty' },
     { period: 'Short Break', summerTime: '11:15 – 11:30', winterTime: '11:20 – 11:35', subject: 'Morning Refreshment Break', room: 'Campus Grounds', instructor: 'Duty Teachers' },
@@ -188,38 +215,6 @@ export const ANNOUNCEMENTS: AnnouncementItem[] = [
     category: 'Academic',
     summary:
       'Merit and need-based scholarship applications open for deserving students at Nightingale International Secondary School, Kupandole, Lalitpur.',
-  },
-  {
-    id: 'notice-4',
-    date: 'Sep 10, 2026',
-    title: 'Classes Resume Following Teej Holidays',
-    category: 'Schedule',
-    summary:
-      'We would like to inform you that classes will resume from 31st Bhadra (Wednesday) following the Teej holidays, although the school calendar mentions a holiday on that day.',
-  },
-  {
-    id: 'notice-5',
-    date: 'May 12, 2026',
-    title: 'Holiday on 30 Baishakh 2083 — SEE 2082 Outstanding Results',
-    category: 'Holiday',
-    summary:
-      'There will be a holiday on 30 Baishakh 2083 (Wednesday) to celebrate the outstanding results in SEE 2082. Congratulations to all students, teachers, and parents!',
-  },
-  {
-    id: 'notice-6',
-    date: 'Jan 29, 2026',
-    title: 'Implementation of Summer Schedule (Block-D 3:45 PM)',
-    category: 'Schedule',
-    summary:
-      'Starting from 18 Magh, 2082 (Sunday), regular classes conclude at 3:45 PM (Block-D), 3:30 PM (Block-C), and 3:15 PM (Block-B). 1st Shift Buses depart at 3:00 PM, 2nd Shift at 4:00 PM, and Evening Extra-class shift at 5:30 PM.',
-  },
-  {
-    id: 'notice-7',
-    date: 'Nov 07, 2025',
-    title: 'Second Term Report Card & Science / Robotics / Coding Exhibition',
-    category: 'Academic',
-    summary:
-      'Parents and guardians are requested to visit school from 10:00 AM to 12:00 PM on 22 Kartik to collect Second Term results and observe the Science, Robotics, and Coding Exhibition (Parking in Block-C).',
   },
 ];
 
@@ -302,6 +297,162 @@ export const SCHOOL_PHOTOS: SchoolPhoto[] = [
     title: 'Student Leadership & Outdoor Learning',
     caption: 'Holistic extracurricular and educational excursions for Nightingale students.',
   },
+];
+
+export type GalleryCategory = 'Academics' | 'Events' | 'Trips' | 'Sports' | 'Campus';
+
+export interface GalleryPhoto {
+  id: string;
+  src: string;
+  title: string;
+  caption: string;
+  category: GalleryCategory;
+  featured?: boolean;
+}
+
+function galleryBlock(
+  start: number,
+  count: number,
+  title: string,
+  caption: string,
+  category: GalleryCategory
+): GalleryPhoto[] {
+  return Array.from({ length: count }, (_, i) => ({
+    id: `gallery-${start + i}`,
+    src: `/images/gallery/gallery-${start + i}.jpg`,
+    title,
+    caption,
+    category,
+  }));
+}
+
+export const GALLERY_PHOTOS: GalleryPhoto[] = [
+  {
+    id: 'featured-science-fun',
+    src: '/images/gallery/featured-1.jpg',
+    title: 'Science Fun Wall — Block D',
+    caption: 'Student-made chemistry display board welcoming visitors to the science exhibition.',
+    category: 'Academics',
+    featured: true,
+  },
+  {
+    id: 'featured-exhibition-banner',
+    src: '/images/gallery/featured-2.jpg',
+    title: 'Science, Art & Craft Exhibition 2083',
+    caption: 'Hand-crafted rocket and flask banner marking the 2083 exhibition entrance.',
+    category: 'Events',
+    featured: true,
+  },
+  {
+    id: 'featured-robot',
+    src: '/images/gallery/featured-3.jpg',
+    title: 'Student-Built Robot Display',
+    caption: 'Recycled-material robot exhibit with a space diorama at the school exhibition.',
+    category: 'Academics',
+    featured: true,
+  },
+  {
+    id: 'featured-campus-gate',
+    src: '/images/gallery/featured-4.jpg',
+    title: 'Campus Gate — Exhibition Day',
+    caption: 'The Kupondole campus entrance decorated with balloons for exhibition day.',
+    category: 'Campus',
+    featured: true,
+  },
+  {
+    id: 'featured-see-result',
+    src: '/images/gallery/featured-5.jpg',
+    title: 'SEE Result 2082 Achievers',
+    caption: 'Congratulations board honouring our GPA 4 holders from the SEE 2082 examinations.',
+    category: 'Academics',
+    featured: true,
+  },
+  ...galleryBlock(
+    1,
+    4,
+    'Result Day & Science Exhibition 2081',
+    'Students presenting robotics projects on result day at the annual science exhibition.',
+    'Academics'
+  ),
+  ...galleryBlock(
+    5,
+    4,
+    'Whoopee Land Water Park — Grades 7–10',
+    'Secondary students enjoying the annual recreational trip to Whoopee Land.',
+    'Trips'
+  ),
+  ...galleryBlock(
+    9,
+    4,
+    'Inter-School Cricket Tournament',
+    'Nightingale cricketers competing in the inter-school tournament.',
+    'Sports'
+  ),
+  ...galleryBlock(
+    13,
+    4,
+    'Chess Competition — Block D',
+    'Block D students testing their strategy at the intra-school chess competition.',
+    'Sports'
+  ),
+  ...galleryBlock(
+    17,
+    4,
+    'Grade 10 Excursion — Pokhara',
+    'Grade 10 students on the annual excursion around Phewa Lake, Pokhara.',
+    'Trips'
+  ),
+  ...galleryBlock(
+    21,
+    4,
+    'Grade 9 Tour — Chitlang',
+    'Grade 9 students on the educational tour to Chitlang.',
+    'Trips'
+  ),
+  ...galleryBlock(
+    25,
+    4,
+    'School Election 2082',
+    'Student council election campaigning and voting day on campus.',
+    'Campus'
+  ),
+  ...galleryBlock(
+    29,
+    4,
+    'English News Reading Competition — Grade 9',
+    'Grade 9 participants presenting the news in the English news reading contest.',
+    'Academics'
+  ),
+  ...galleryBlock(
+    33,
+    4,
+    'News Reading Competition — Grade 9',
+    'Confident young anchors at the Grade 9 news reading competition.',
+    'Academics'
+  ),
+  ...galleryBlock(
+    37,
+    4,
+    'Painting Competition — World Environment Day',
+    'Students painting environment-themed artwork for World Environment Day.',
+    'Events'
+  ),
+  ...galleryBlock(
+    41,
+    4,
+    'Block B Election 2082',
+    'Block B students taking part in the 2082 student election.',
+    'Campus'
+  ),
+];
+
+export const GALLERY_CATEGORIES: Array<'All' | GalleryCategory> = [
+  'All',
+  'Academics',
+  'Events',
+  'Trips',
+  'Sports',
+  'Campus',
 ];
 
 export function getScheduleForGrade(

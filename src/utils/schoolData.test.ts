@@ -14,10 +14,12 @@ test('school metadata matches Nightingale International Secondary School Block D
   assert.equal(SCHOOL_INFO.address, 'Kopundole, Lalitpur, Nepal');
   assert.equal(SCHOOL_INFO.blockDPhone, '01-5451791');
   assert.equal(SCHOOL_INFO.email, 'school@nightingale.edu.np');
-  assert.equal(BLOCK_D_FACULTY.length, 3);
-  assert.equal(BLOCK_D_FACULTY[0].name, 'Meena Ale');
-  assert.equal(BLOCK_D_FACULTY[1].name, 'Deepa Thapa');
-  assert.equal(BLOCK_D_FACULTY[2].name, 'Varsha Agrawal');
+  assert.equal(BLOCK_D_FACULTY.length, 5);
+  assert.equal(BLOCK_D_FACULTY[0].name, 'T.L. Chaudhary');
+  assert.equal(BLOCK_D_FACULTY[1].name, 'Ranjana Pradhan');
+  assert.equal(BLOCK_D_FACULTY[2].name, 'Deepa Thapa');
+  assert.equal(BLOCK_D_FACULTY[3].name, 'Meena Ale');
+  assert.equal(BLOCK_D_FACULTY[4].name, 'Amandeep Kaur');
 });
 
 test('getScheduleForGrade returns summer and winter timings accurately', () => {
@@ -31,12 +33,12 @@ test('getScheduleForGrade returns summer and winter timings accurately', () => {
 
 test('filterAnnouncements filters by category and search query', () => {
   const scheduleOnly = filterAnnouncements(ANNOUNCEMENTS, 'Schedule', '');
-  assert.ok(scheduleOnly.length >= 3);
+  assert.equal(scheduleOnly.length, 1);
   assert.ok(scheduleOnly.every((item) => item.category === 'Schedule'));
 
-  const summerSearch = filterAnnouncements(ANNOUNCEMENTS, 'All', 'Summer');
-  assert.equal(summerSearch.length, 1);
-  assert.ok(summerSearch[0].summary.includes('3:45 PM'));
+  const weatherSearch = filterAnnouncements(ANNOUNCEMENTS, 'All', 'Weather');
+  assert.equal(weatherSearch.length, 1);
+  assert.ok(weatherSearch[0].title.includes('Weather'));
 });
 
 test('validateInquiryForm validates required student name and phone', () => {

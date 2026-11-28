@@ -1,12 +1,50 @@
-import React, { useCallback, useEffect, useRef } from 'react';
-import { ChevronDown, Compass, GraduationCap, Sparkles } from 'lucide-react';
+import React, { useCallback, useEffect, useMemo, useRef } from 'react';
+import { ChevronDown, GraduationCap } from 'lucide-react';
 import { motion, useScroll, useTransform } from 'motion/react';
 import { SCHOOL_INFO } from '../utils/schoolData';
 import { REEL_TOTAL_FRAMES, getFramePath } from '../utils/scrollReel';
 
+type DeviceTier = 'low' | 'mid' | 'high';
+
+// Only frame decimation is tiered. Frame resolution and draw size stay untouched
+// so normal machines keep the exact same smooth reel as before.
+const FRAME_STEP: Record<DeviceTier, number> = {
+  low: 4,
+  mid: 2,
+  high: 1,
+};
+
+function detectDeviceTier(): DeviceTier {
+  if (typeof window === 'undefined') return 'high';
+  const memory =
+    (navigator as Navigator & { deviceMemory?: number }).deviceMemory ?? 8;
+  const cores = navigator.hardwareConcurrency ?? 8;
+  const coarse = window.matchMedia?.('(pointer: coarse)')?.matches ?? false;
+
+  if (memory <= 2 || cores <= 2) return 'low';
+  if (memory <= 4 || coarse) return 'mid';
+  return 'high';
+}
+
 export const HeroBanner: React.FC = () => {
   const containerRef = useRef<HTMLElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const ctxRef = useRef<CanvasRenderingContext2D | null>(null);
+
+  const tier = useMemo(detectDeviceTier, []);
+  const step = FRAME_STEP[tier];
+
+  // Frames to load, in playback order (1, 1+step, ..., last frame)
+  const frameList = useMemo(() => {
+    const list: number[] = [];
+    for (let frame = 1; frame <= REEL_TOTAL_FRAMES; frame += step) {
+      list.push(frame);
+    }
+    if (list[list.length - 1] !== REEL_TOTAL_FRAMES) {
+      list.push(REEL_TOTAL_FRAMES);
+    }
+    return list;
+  }, [step]);
 
   // Cache of loaded HTMLImageElement objects
   const imagesMapRef = useRef<Map<number, HTMLImageElement>>(new Map());
@@ -24,19 +62,15 @@ export const HeroBanner: React.FC = () => {
   const layer1Y = useTransform(scrollYProgress, [0, 0.28], [0, -70]);
   const layer1Scale = useTransform(scrollYProgress, [0, 0.28], [1, 0.95]);
 
-  // Layer 2: Architecture & Campus narrative (0.30 -> 0.65)
-  const layer2Opacity = useTransform(scrollYProgress, [0.3, 0.38, 0.56, 0.65], [0, 1, 1, 0]);
-  const layer2Y = useTransform(scrollYProgress, [0.3, 0.38, 0.56, 0.65], [40, 0, 0, -40]);
-
-  // Layer 3: Skyward Vision & Academic Pride (0.68 -> 0.96)
-  const layer3Opacity = useTransform(scrollYProgress, [0.68, 0.76, 0.9, 0.98], [0, 1, 1, 0]);
-  const layer3Y = useTransform(scrollYProgress, [0.68, 0.76, 0.9, 0.98], [40, 0, 0, -40]);
-
-  // Function to render a specific frame onto the canvas with cover sizing
+  // Render a specific frame onto the canvas with cover sizing
   const drawFrame = useCallback((frameNum: number) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const ctx = canvas.getContext('2d', { alpha: false });
+    let ctx = ctxRef.current;
+    if (!ctx) {
+      ctx = canvas.getContext('2d', { alpha: false });
+      ctxRef.current = ctx;
+    }
     if (!ctx) return;
 
     // Find the best image to render (exact frame or closest loaded neighbor)
@@ -44,9 +78,8 @@ export const HeroBanner: React.FC = () => {
     let img: HTMLImageElement | undefined = map.get(frameNum);
 
     if (!img) {
-      // Find nearest loaded frame
       let bestDist = Infinity;
-      let bestFrame = 1;
+      let bestFrame = -1;
       for (const loadedIdx of map.keys()) {
         const dist = Math.abs(loadedIdx - frameNum);
         if (dist < bestDist) {
@@ -54,7 +87,7 @@ export const HeroBanner: React.FC = () => {
           bestFrame = loadedIdx;
         }
       }
-      img = map.get(bestFrame);
+      img = bestFrame > 0 ? map.get(bestFrame) : undefined;
     }
 
     if (!img || !img.complete || img.naturalWidth === 0) return;
@@ -74,10 +107,10 @@ export const HeroBanner: React.FC = () => {
     const shiftY = (canvasHeight - destHeight) / 2;
 
     ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
+    ctx.imageSmoothingQuality = tier === 'high' ? 'high' : 'medium';
     ctx.drawImage(img, 0, 0, imgWidth, imgHeight, shiftX, shiftY, destWidth, destHeight);
     activeFrameRef.current = frameNum;
-  }, []);
+  }, [tier]);
 
   // Resize canvas to match display size with DPR scaling
   const resizeCanvas = useCallback(() => {
@@ -85,8 +118,14 @@ export const HeroBanner: React.FC = () => {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const targetW = Math.round(rect.width * dpr);
-    const targetH = Math.round(rect.height * dpr);
+    // Cap the backbuffer: 4K smart boards would otherwise redraw 8M+ pixels on
+    // every scroll tick, starving the auto-scroll driver. Normal displays are
+    // below the cap and render exactly as before.
+    const rawW = rect.width * dpr;
+    const rawH = rect.height * dpr;
+    const downscale = Math.min(1, 2560 / rawW, 1440 / rawH);
+    const targetW = Math.max(1, Math.round(rawW * downscale));
+    const targetH = Math.max(1, Math.round(rawH * downscale));
 
     if (canvas.width !== targetW || canvas.height !== targetH) {
       canvas.width = targetW;
@@ -95,24 +134,21 @@ export const HeroBanner: React.FC = () => {
     }
   }, [drawFrame]);
 
-  // Progressive image preloader
+  // Progressive image preloader (frame 1 → keyframes → everything else)
   useEffect(() => {
     let isMounted = true;
     const map = imagesMapRef.current;
 
-    // Helper to load an individual frame
     const loadSingleFrame = (idx: number): Promise<HTMLImageElement | null> => {
       if (map.has(idx)) return Promise.resolve(map.get(idx)!);
       return new Promise((resolve) => {
         const img = new Image();
+        img.decoding = 'async';
         img.src = getFramePath(idx, true);
         img.onload = () => {
           if (!isMounted) return resolve(null);
           map.set(idx, img);
-          // If this is the first frame or the currently active frame, paint immediately
-          if (idx === 1 && !activeFrameRef.current) {
-            drawFrame(1);
-          } else if (idx === activeFrameRef.current) {
+          if (idx === 1 || idx === activeFrameRef.current) {
             drawFrame(idx);
           }
           resolve(img);
@@ -120,6 +156,7 @@ export const HeroBanner: React.FC = () => {
         img.onerror = () => {
           // Fallback to jpg if webp fails
           const fallback = new Image();
+          fallback.decoding = 'async';
           fallback.src = getFramePath(idx, false);
           fallback.onload = () => {
             if (!isMounted) return resolve(null);
@@ -132,27 +169,20 @@ export const HeroBanner: React.FC = () => {
       });
     };
 
-    // Priority 1: Load frame 1 immediately for instant paint
+    // Priority 1: first frame for instant paint
     loadSingleFrame(1).then(() => {
       if (isMounted) {
         resizeCanvas();
-        drawFrame(1);
+        drawFrame(activeFrameRef.current);
       }
     });
 
-    // Priority 2: Load keyframes spaced across the reel (every 8th frame)
-    const keyframes: number[] = [];
-    for (let i = 2; i <= REEL_TOTAL_FRAMES; i += 8) {
-      keyframes.push(i);
-    }
+    // Priority 2: every 8th frame of the reel for coarse scrub fallback
+    const keyframes = frameList.filter((_, i) => i % 8 === 0 && i !== 0);
+    const keyframeSet = new Set(keyframes);
+    const remainingFrames = frameList.filter((f) => f !== 1 && !keyframeSet.has(f));
 
-    // Priority 3: All remaining frames
-    const remainingFrames: number[] = [];
-    for (let i = 2; i <= REEL_TOTAL_FRAMES; i++) {
-      if (!keyframes.includes(i)) remainingFrames.push(i);
-    }
-
-    // Chunk loader with controlled concurrency to prevent network congestion
+    // Chunked loader with controlled concurrency
     const loadQueue = async (queue: number[], concurrency: number = 6) => {
       let index = 0;
       const workers = Array.from({ length: concurrency }, async () => {
@@ -174,7 +204,7 @@ export const HeroBanner: React.FC = () => {
     return () => {
       isMounted = false;
     };
-  }, [drawFrame, resizeCanvas]);
+  }, [drawFrame, resizeCanvas, frameList]);
 
   // Window resize listener
   useEffect(() => {
@@ -183,10 +213,39 @@ export const HeroBanner: React.FC = () => {
     return () => window.removeEventListener('resize', resizeCanvas);
   }, [resizeCanvas]);
 
+  // Keep the canvas in sync if the page was restored at a scrolled position
+  useEffect(() => {
+    const syncTarget = () => {
+      const section = containerRef.current;
+      if (!section) return;
+      const distance = section.offsetHeight - window.innerHeight;
+      if (distance <= 0) return;
+      const scrolled = -section.getBoundingClientRect().top;
+      const progress = Math.min(1, Math.max(0, scrolled / distance));
+      const target = Math.min(
+        REEL_TOTAL_FRAMES,
+        Math.max(1, Math.round(progress * (REEL_TOTAL_FRAMES - 1)) + 1)
+      );
+      if (target !== activeFrameRef.current) {
+        activeFrameRef.current = target;
+        drawFrame(target);
+      }
+    };
+
+    const handleVisibility = () => {
+      if (!document.hidden) syncTarget();
+    };
+    window.addEventListener('pageshow', syncTarget);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pageshow', syncTarget);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, [drawFrame]);
+
   // Sync scroll position to frame rendering
   useEffect(() => {
     const unsubscribe = scrollYProgress.on('change', (progress) => {
-      // Clamped frame 1 to 238
       const clamped = Math.min(1, Math.max(0, progress));
       const targetFrame = Math.min(
         REEL_TOTAL_FRAMES,
@@ -225,10 +284,10 @@ export const HeroBanner: React.FC = () => {
       id="home"
       ref={containerRef}
       aria-label="Nightingale International Secondary School Interactive Reel"
-      className="relative w-full h-[320vh] bg-black text-white"
+      className="relative w-full h-[320vh] bg-[#13273F] text-white"
     >
       {/* Sticky Viewport Stage */}
-      <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between">
+      <div className="sticky top-0 h-screen h-svh w-full overflow-hidden flex flex-col justify-between">
         {/* Background Canvas */}
         <canvas
           ref={canvasRef}
@@ -256,7 +315,7 @@ export const HeroBanner: React.FC = () => {
         >
           <h1
             aria-label="Nightingale International Secondary School"
-            className="font-display font-bold uppercase text-white tracking-tight leading-[0.92] text-[clamp(2.5rem,10vw,8.5rem)] flex justify-center overflow-hidden drop-shadow-[0_4px_24px_rgba(0,0,0,0.85)]"
+            className="font-display font-bold uppercase text-[#F7EFE8] tracking-tight leading-[0.92] text-[clamp(2.5rem,10vw,8.5rem)] flex justify-center overflow-hidden [text-shadow:0_0_24px_rgba(233,212,195,0.65),0_0_60px_rgba(233,212,195,0.35),0_4px_24px_rgba(19,39,63,0.9)]"
           >
             {SCHOOL_INFO.shortName.split('').map((char, idx) => (
               <motion.span
@@ -275,89 +334,28 @@ export const HeroBanner: React.FC = () => {
             ))}
           </h1>
 
-          <p className="mt-4 text-xs sm:text-sm uppercase tracking-[0.3em] font-mono-tabular text-white/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)] max-w-xl mx-auto">
+          <p className="mt-4 text-xs sm:text-sm uppercase tracking-[0.3em] font-mono-tabular text-[#E9D4C3] [text-shadow:0_0_16px_rgba(233,212,195,0.55),0_2px_10px_rgba(19,39,63,0.9)] max-w-xl mx-auto">
             {SCHOOL_INFO.fullName}
           </p>
         </motion.div>
 
-        {/* LAYER 2: Architecture & Modern Infrastructure Spotlight (Progress 0.30 - 0.65) */}
+        {/* BOTTOM SECTION: Welcome Headline & Floating Scroll Cue (fades as user scrolls into reel) */}
         <motion.div
-          style={{ opacity: layer2Opacity, y: layer2Y }}
-          className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 max-w-4xl mx-auto px-4 sm:px-6 pointer-events-none"
+          style={{ opacity: layer1Opacity }}
+          className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6 pointer-events-none"
         >
-          <div className="glass-card p-6 sm:p-10 border border-white/20 shadow-2xl backdrop-blur-2xl text-left">
-            <div className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-widest text-[#F5C542] mb-3">
-              <Compass className="w-4 h-4 shrink-0" />
-              <span>Campus Perspective · Multi-Tier Learning Complex</span>
-            </div>
-            <h2 className="font-display text-2xl sm:text-4xl font-bold text-white tracking-tight leading-snug drop-shadow-md">
-              Purpose-Built Architecture for Secondary Excellence
-            </h2>
-            <p className="mt-3 text-sm sm:text-base text-white/85 leading-relaxed max-w-2xl">
-              From our spacious central assembly courtyard to vibrant multi-story gallery corridors,
-              Nightingale Block D is designed to nurture focus, collaboration, and community spirit.
-            </p>
-            <div className="mt-6 grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-white/80 border-t border-white/15 pt-4">
-              <div>
-                <span className="font-bold text-white block text-sm">30+ Years</span>
-                <span>Rich Educational Heritage</span>
-              </div>
-              <div>
-                <span className="font-bold text-white block text-sm">Grades 7–10</span>
-                <span>Specialized Secondary Wing</span>
-              </div>
-              <div className="col-span-2 sm:col-span-1">
-                <span className="font-bold text-white block text-sm">Kopundole</span>
-                <span>Lalitpur, Nepal</span>
-              </div>
-            </div>
-          </div>
-        </motion.div>
-
-        {/* LAYER 3: Skyward Vision & Institutional Motto (Progress 0.68 - 0.96) */}
-        <motion.div
-          style={{ opacity: layer3Opacity, y: layer3Y }}
-          className="absolute inset-x-0 top-1/2 -translate-y-1/2 z-20 max-w-3xl mx-auto px-4 sm:px-6 text-center pointer-events-none"
-        >
-          <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#F5C542]/20 border border-[#F5C542]/40 text-[#F5C542] text-xs font-semibold uppercase tracking-widest mb-4">
-            <Sparkles className="w-3.5 h-3.5" />
-            <span>Motto: “{SCHOOL_INFO.motto}” · By Work and Honor</span>
-          </div>
-          <h2 className="font-display text-3xl sm:text-5xl font-bold text-white tracking-tight leading-tight drop-shadow-lg">
-            Empowering Young Minds for Tomorrow's World
-          </h2>
-          <p className="mt-4 text-sm sm:text-lg text-white/90 max-w-xl mx-auto leading-relaxed drop-shadow-md">
-            Holistic education cultivating academic excellence, moral integrity, and lifelong leadership.
-          </p>
-          <div className="mt-6 pointer-events-auto">
-            <a
-              href="#about"
-              onClick={handleScrollToContent}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-white text-black font-semibold text-xs uppercase tracking-wider hover:bg-neutral-200 transition-transform active:scale-95 shadow-xl cursor-pointer"
-            >
-              <span>Explore Curriculum & Campus</span>
-              <ChevronDown className="w-4 h-4" />
-            </a>
-          </div>
-        </motion.div>
-
-        {/* BOTTOM SECTION: Welcome Headline & Floating Scroll Cue */}
-        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 pb-10 flex flex-col sm:flex-row sm:items-end justify-between gap-6">
-          {/* Bottom-Left Welcome Text (fades as user scrolls down into reel) */}
-          <motion.div
-            style={{ opacity: layer1Opacity }}
-            className="max-w-xl select-none pointer-events-none"
-          >
+          {/* Bottom-Left Welcome Text */}
+          <div className="max-w-xl select-none">
             <div className="flex items-center gap-2 text-xs sm:text-sm font-medium text-white mb-2 drop-shadow-md">
-              <GraduationCap className="w-4 h-4 shrink-0 text-[#F5C542]" aria-hidden="true" />
+              <GraduationCap className="w-4 h-4 shrink-0 text-white" aria-hidden="true" />
               <span>
                 {SCHOOL_INFO.blockName} ({SCHOOL_INFO.blockGradeRange}) · Kopundole
               </span>
             </div>
-            <p className="font-display font-bold text-white leading-[1.08] tracking-tight text-[clamp(1.75rem,3.5vw,2.75rem)] [text-wrap:balance] drop-shadow-[0_2px_12px_rgba(0,0,0,0.8)]">
+            <p className="font-display font-bold text-[#F7EFE8] leading-[1.08] tracking-tight text-[clamp(1.75rem,3.5vw,2.75rem)] [text-wrap:balance] [text-shadow:0_0_20px_rgba(233,212,195,0.5),0_2px_12px_rgba(19,39,63,0.85)]">
               Leading the Way in Secondary Education
             </p>
-          </motion.div>
+          </div>
 
           {/* Bottom-Right Floating Minimalist Scroll Cue */}
           <motion.a
@@ -365,12 +363,12 @@ export const HeroBanner: React.FC = () => {
             onClick={handleScrollToContent}
             animate={{ y: [0, -6, 0] }}
             transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
-            className="text-xs font-mono-tabular uppercase tracking-widest text-white/80 hover:text-white transition-colors flex items-center gap-2 cursor-pointer z-30 pb-2 select-none"
+            className="text-xs font-mono-tabular uppercase tracking-widest text-white/80 hover:text-white transition-colors flex items-center gap-2 cursor-pointer z-30 pb-2 select-none pointer-events-auto"
           >
             <span>Scroll ↓</span>
-            <ChevronDown className="w-4 h-4 text-[#F5C542]" />
+            <ChevronDown className="w-4 h-4 text-white" />
           </motion.a>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

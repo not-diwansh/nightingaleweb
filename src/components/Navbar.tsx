@@ -31,7 +31,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
   return (
     <header
-      className={`fixed top-0 left-0 right-0 z-40 w-full bg-black/35 backdrop-blur-md border-b border-white/10 shadow-sm transition-all duration-300 ${
+      className={`fixed top-0 left-0 right-0 z-40 w-full glass-nav-bar transition-all duration-300 ${
         hiddenOnScroll
           ? '-translate-y-full opacity-0 pointer-events-none'
           : 'translate-y-0 opacity-100'
@@ -47,6 +47,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             src={SCHOOL_INFO.logoSrc}
             alt="Nightingale International Secondary School Logo"
             referrerPolicy="no-referrer"
+            decoding="async"
             className="w-8 h-8 sm:w-9 sm:h-9 object-contain shrink-0 rounded-full"
           />
           <span className="font-display text-base sm:text-lg font-bold tracking-wider uppercase text-white">
@@ -72,16 +73,22 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
             About Us
           </a>
           <a
-            href="#schedules"
+            href="#faculty"
             className="hover:underline underline-offset-8 decoration-white transition-opacity hover:opacity-80 whitespace-nowrap shrink-0"
           >
-            Schedules
+            Teachers
           </a>
           <a
             href="#announcements"
             className="hover:underline underline-offset-8 decoration-white transition-opacity hover:opacity-80 whitespace-nowrap shrink-0"
           >
             Announcements
+          </a>
+          <a
+            href="#gallery"
+            className="hover:underline underline-offset-8 decoration-white transition-opacity hover:opacity-80 whitespace-nowrap shrink-0"
+          >
+            Gallery
           </a>
           <a
             href="#contact"
@@ -116,9 +123,9 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
           <a
             href="#contact"
-            className="inline-flex items-center gap-1.5 sm:gap-2 px-3.5 py-2 sm:px-5 sm:py-2.5 rounded-full bg-[#F5C542] text-black text-xs font-bold tracking-wide hover:bg-[#ffd55c] transition-colors whitespace-nowrap shrink-0"
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-4 py-2 sm:px-5 sm:py-2.5 rounded-full glass-btn-cta text-xs font-semibold tracking-wide whitespace-nowrap shrink-0 cursor-pointer"
           >
-            <span>Apply Now</span>
+            <span>Contact Us</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </a>
         </div>
@@ -126,7 +133,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
 
       {/* Expandable School Directory & Mobile Navigation Drawer */}
       {drawerOpen && (
-        <div className="bg-black/95 backdrop-blur-2xl border-t border-white/15 px-6 py-6">
+        <div className="bg-[#13273F]/95 backdrop-blur-2xl border-t border-white/15 px-6 py-6">
           <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-3 gap-6 text-white">
             <div>
               <p className="text-xs font-semibold uppercase tracking-widest text-white/70 mb-3">
@@ -145,15 +152,6 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                 </li>
                 <li>
                   <a
-                    href="#schedules"
-                    onClick={() => setDrawerOpen(false)}
-                    className="hover:underline"
-                  >
-                    Class Schedules (Grades 7–10)
-                  </a>
-                </li>
-                <li>
-                  <a
                     href="#faculty"
                     onClick={() => setDrawerOpen(false)}
                     className="hover:underline"
@@ -168,6 +166,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenSearch }) => {
                     className="hover:underline"
                   >
                     Announcements &amp; Notices
+                  </a>
+                </li>
+                <li>
+                  <a
+                    href="#gallery"
+                    onClick={() => setDrawerOpen(false)}
+                    className="hover:underline"
+                  >
+                    School Gallery &amp; Exhibitions
                   </a>
                 </li>
                 <li>
